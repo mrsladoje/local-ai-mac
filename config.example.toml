@@ -1,0 +1,145 @@
+# Local AI configuration. Copy to config.toml and edit.
+#   cp config.example.toml config.toml
+#
+# Paths may start with "~". In a model's "cmd", "{port}" is replaced with the model's port.
+# This example is the setup I run on a MacBook Pro M3 Max (40-core GPU, 128 GB).
+
+[app]
+control_port = 3001          # supervisor control API and loading page
+webui_port = 3000            # Open WebUI
+data_dir = "~/.local-ai"     # logs and Open WebUI data (chats) live here
+total_ram_gb = 128           # shown in the Models panel
+safe_ram_gb = 100            # warn when running models use more than this
+task_model = "qwen9"         # model key for chat titles and other small background jobs
+
+[tools]
+open_webui = "~/.local/bin/open-webui"   # uv tool install open-webui
+python = "/opt/homebrew/bin/python3"     # Python 3.11+ for the supervisor and the pi bridge
+
+[search]
+# Local SearXNG metasearch. Open WebUI and pi send web searches through it.
+enabled = true
+port = 8888                               # must match server.port in the SearXNG settings file
+python = "~/llm/searxng-venv/bin/python"
+source_dir = "~/llm/searxng"              # git clone https://github.com/searxng/searxng
+settings = "~/.local-ai/searxng.yml"      # start from examples/searxng.example.yml
+
+[pi]
+# Runs the pi agent (https://github.com/badlogic/pi-mono) behind an OpenAI-style API,
+# so each model with a "pi_model" also shows up as "<name> + pi agent" in the chat.
+enabled = true
+port = 8090
+binary = "/opt/homebrew/bin/pi"
+workdir = "~/.local-ai/pi-workdir"
+
+# ---------------------------------------------------------------------------------------------
+# Models. Each one is an OpenAI-compatible server that starts only when you click Start.
+#   key          short id used by the control API (/model/<key>/start)
+#   name, tag    shown in the Models panel
+#   ram_gb       approximate memory when loaded
+#   port         the server's port; Open WebUI reads http://127.0.0.1:<port>/v1
+#   health       path that answers 200 once the model is loaded
+#   ready_key    optional JSON field in the health answer that must be true
+#   description  shown in the help panel
+#   model_id     optional: the id the server reports in /v1/models (needed for app.task_model)
+#   pi_model     optional "<pi provider>/<model id>" from ~/.pi/agent/models.json
+#   cmd          the server command
+# ---------------------------------------------------------------------------------------------
+
+[[models]]
+key = "qwen9"
+name = "Qwen3.8 9B"
+tag = "fast"
+ram_gb = 6
+port = 8081
+health = "/v1/models"
+description = "Quick answers, about 69 tok/s. Also writes the chat titles."
+model_id = "~/models/Qwen3.8-9B-MLX-4bit"
+pi_model = "local-mlx/~/models/Qwen3.8-9B-MLX-4bit"
+cmd = ["~/.local/bin/mlx_lm.server", "--model", "~/models/Qwen3.8-9B-MLX-4bit",
+       "--host", "127.0.0.1", "--port", "{port}",
+       "--chat-template-args", '{"enable_thinking": false}',
+       "--max-tokens", "32768",              # mlx_lm.server stops at 512 tokens by default
+       "--temp", "0.7", "--top-p", "0.8", "--top-k", "20"]   # Qwen non-thinking sampling
+
+[[models]]
+key = "qwen27"
+name = "Qwen3.8 27B"
+tag = "best"
+ram_gb = 16
+port = 8083
+health = "/v1/models"
+description = "Best all-round model. Searches the web by itself when it needs to."
+pi_model = "local-mlx27/~/models/Qwen3.8-27B-MLX-4bit"
+cmd = ["~/.local/bin/mlx_lm.server", "--model", "~/models/Qwen3.8-27B-MLX-4bit",
+       "--host", "127.0.0.1", "--port", "{port}",
+       "--chat-template-args", '{"enable_thinking": false}',
+       "--max-tokens", "32768",
+       "--temp", "0.7", "--top-p", "0.8", "--top-k", "20"]
+
+[[models]]
+key = "qwen4"
+name = "Qwen4 35B-A3B"
+tag = "new"
+ram_gb = 36
+port = 8086
+health = "/v1/models"
+description = "35B mixture of experts with about 3B active per token. Measured 51 tok/s (45 tok/s at 11k tokens of context). Thinking off."
+# Qwen4 MoE support is in mlx-lm PR #2140 (not merged yet), so this server runs from its own venv:
+#   uv venv ~/llm/qwen4-venv && uv pip install --python ~/llm/qwen4-venv/bin/python \
+#     "mlx-lm @ git+https://github.com/ml-explore/mlx-lm@7b35ab57159442082a64f0a8282ea61b4940cd17" mlx==0.32.5
+cmd = ["~/llm/qwen4-venv/bin/mlx_lm.server", "--model", "~/models/Qwen4-35B-A3B-MLX-34GB",
+       "--host", "127.0.0.1", "--port", "{port}",
+       "--chat-template-args", '{"enable_thinking": false}',
+       "--max-tokens", "32768",
+       "--temp", "0.7", "--top-p", "0.8", "--top-k", "20"]
+
+[[models]]
+key = "swift"
+name = "Swift 1.5 Flash Next"
+tag = "thinks"
+ram_gb = 80
+port = 8082
+health = "/health"
+description = "125B mixture of experts (about 6B active), IQ3_S GGUF on llama.cpp. Thinks before it answers. Best for hard questions."
+pi_model = "local-swift/swift-1.5-flash-next"
+cmd = ["/opt/homebrew/bin/llama-server",
+       "-m", "~/models/Swift-1.5-Flash-Next-GGUF/Swift-1.5-Flash-Next-IQ3_S-00001-of-00002.gguf",
+       "--alias", "swift-1.5-flash-next",
+       "--host", "127.0.0.1", "--port", "{port}",
+       "-ngl", "99", "-fa", "on", "-c", "65536", "--jinja", "--reasoning", "on",
+       "-lm", "mmap", "--lazy-mode", "on",   # keep the 28.8 GB per-layer embedding table on disk
+       "--temp", "1.0", "--top-p", "0.95", "--top-k", "20", "--min-p", "0", "-np", "1"]
+
+[[models]]
+key = "inkling"
+name = "Inkling 2 Mini"
+tag = "fastest"
+ram_gb = 23
+port = 8084
+health = "/health"
+ready_key = "ok"             # MTPLX answers /health before the model is loaded
+description = "On MTPLX: exact MTP speculative decoding and a prompt cache, so follow-up turns start in under a second. Reads images. Measured about 49 tok/s with the turbo profile."
+cmd = ["/opt/homebrew/bin/mtplx", "serve",
+       "--model", "~/.mtplx/models/Youssofal--Inkling-2-Mini-MTPLX-Optimized-Quality",
+       "--host", "127.0.0.1", "--port", "{port}", "--no-auth",
+       "--model-id", "~/models/Inkling-2-Mini-MLX-2.5bit",
+       "--profile", "turbo", "--max-tokens", "32768", "--context-window", "131072",
+       "--no-stats-footer", "--ssd-session-cache-max-size", "20GB"]
+
+[[models]]
+key = "inklingpi"
+name = "Inkling 2 Mini pi-adapted"
+tag = "for pi"
+ram_gb = 23
+port = 8085
+health = "/health"
+ready_key = "ok"
+description = "Inkling 2 Mini with a pi-adapter LoRA merged in (tools/merge_lora_inplace.py). Always thinks at high effort."
+pi_model = "local-inkling-pi/~/models/Inkling-2-Mini-pi-adapted-LayerFit-MLX-2.5bit"
+cmd = ["/opt/homebrew/bin/mtplx", "serve",
+       "--model", "~/.mtplx/models/local--Inkling-2-Mini-pi-adapted-MTPLX-Optimized-Quality",
+       "--host", "127.0.0.1", "--port", "{port}", "--no-auth",
+       "--model-id", "~/models/Inkling-2-Mini-pi-adapted-LayerFit-MLX-2.5bit",
+       "--profile", "turbo", "--max-tokens", "32768", "--context-window", "131072",
+       "--no-stats-footer", "--ssd-session-cache-max-size", "20GB"]

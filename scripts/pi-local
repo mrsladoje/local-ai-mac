@@ -1,0 +1,19 @@
+#!/bin/zsh
+# Run the pi agent against the local models. Starts Local AI and a model if needed,
+# and on exit stops only what this command started.
+#   scripts/pi-local [pi arguments]      model: $LOCAL_AI_PI_MODEL (default qwen27)
+REPO="${0:A:h:h}"
+PY="${PYTHON:-/opt/homebrew/bin/python3}"
+CTL=("$PY" "$REPO/localai/ctl.py")
+MODEL="${LOCAL_AI_PI_MODEL:-qwen27}"
+started=0; model_started=0
+if ! "${CTL[@]}" status >/dev/null; then
+  echo "Starting Local AI…"; "${CTL[@]}" start && started=1
+fi
+if ! "${CTL[@]}" status | grep -q " ready "; then
+  echo "Starting $MODEL…"; "${CTL[@]}" model start "$MODEL" >/dev/null && model_started=1
+fi
+pi "$@"
+if [ $started = 1 ]; then "${CTL[@]}" stop
+elif [ $model_started = 1 ]; then "${CTL[@]}" model stop "$MODEL"
+fi

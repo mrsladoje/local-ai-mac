@@ -1,0 +1,95 @@
+/* Light polish for Open WebUI. Copied into its static folder by ~/llm/supervisor.py. */
+:root { --lai-accent: #5b5bd6; --lai-secret: #b4235a; }
+
+body, button, input, textarea, select {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: color-mix(in srgb, var(--lai-accent) 28%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: rgba(127,127,127,.35) transparent; }
+textarea:focus, input:focus { outline: none; }
+
+/* Floating Local AI dock */
+#lai-dock {
+  position: fixed; right: 76px; top: 6px; z-index: 9999;
+  display: flex; align-items: center; gap: 5px; padding: 3px 4px 3px 9px;
+  border-radius: 999px; font-size: 12.5px; color: #1d1d1f;
+  background: rgba(255,255,255,.82); border: 1px solid rgba(0,0,0,.08);
+  box-shadow: 0 4px 18px rgba(0,0,0,.08); backdrop-filter: blur(12px);
+}
+html.dark #lai-dock { color: #eee; background: rgba(32,32,36,.82); border-color: rgba(255,255,255,.08); }
+#lai-dock .lai-dot { width: 7px; height: 7px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 3px rgba(47,191,113,.18); }
+#lai-dock .lai-btn {
+  font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 999px;
+  padding: 4px 10px; background: rgba(127,127,127,.12); transition: background .15s;
+}
+#lai-dock .lai-btn:hover { background: rgba(127,127,127,.22); }
+#lai-dock .lai-stop:hover { background: rgba(220,53,69,.16); color: #d63344; }
+#lai-dock .lai-ico { font-size: 10px; margin-right: 2px; }
+#lai-dock .lai-confirm { display: flex; align-items: center; gap: 6px; }
+#lai-dock .lai-confirm[hidden], #lai-dock [hidden] { display: none; }
+#lai-dock.lai-secret-on { border-color: color-mix(in srgb, var(--lai-secret) 55%, transparent); }
+#lai-dock.lai-secret-on #lai-secret { background: var(--lai-secret); color: #fff; }
+#lai-dock.lai-nosup #lai-stop, #lai-dock.lai-nosup .lai-dot { display: none; }
+/* Narrow windows: keep the dock clear of the chat title. */
+@media (max-width: 700px) { #lai-dock { top: auto; bottom: 96px; right: 12px; } }
+
+/* Stopped screen */
+#lai-overlay {
+  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
+  background: rgba(15,15,18,.55); backdrop-filter: blur(6px);
+}
+#lai-overlay .lai-card {
+  background: #fff; color: #1d1d1f; border-radius: 18px; padding: 26px 30px;
+  width: min(380px, calc(100vw - 32px)); box-sizing: border-box; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+html.dark #lai-overlay .lai-card { background: #1e1e21; color: #f2f2f2; }
+#lai-overlay h2 { margin: 0 0 8px; font-size: 19px; font-weight: 600; }
+#lai-overlay p { margin: 0 0 8px; line-height: 1.5; }
+#lai-overlay .lai-muted { opacity: .65; font-size: 13.5px; }
+
+/* Help panel */
+#lai-dock #lai-help { width: 26px; padding: 4px 0; font-weight: 600; }
+#lai-overlay.lai-help-overlay .lai-card { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; position: relative; }
+#lai-overlay .lai-help h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; }
+#lai-overlay .lai-help table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+#lai-overlay .lai-help td { padding: 6px 8px 6px 0; vertical-align: top; border-top: 1px solid rgba(127,127,127,.18); line-height: 1.45; }
+#lai-overlay .lai-help td:first-child { white-space: nowrap; }
+#lai-overlay .lai-help ol { margin: 4px 0 8px; padding-left: 20px; line-height: 1.6; font-size: 13.5px; }
+#lai-overlay .lai-help p { font-size: 13.5px; }
+#lai-overlay .lai-help code { font-size: 12.5px; padding: 1px 5px; border-radius: 5px; background: rgba(127,127,127,.16); }
+#lai-overlay .lai-x { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: inherit; opacity: .6; }
+#lai-overlay .lai-x:hover { opacity: 1; }
+@media (max-width: 560px) { #lai-overlay .lai-help td:first-child { white-space: normal; } }
+#lai-overlay .lai-help ol { list-style: decimal; }
+
+/* Models panel (start and stop each model) */
+#lai-dock .lai-dot.lai-off { background: #a0a0a6; box-shadow: 0 0 0 3px rgba(160,160,166,.18); }
+#lai-panel {
+  position: fixed; right: 76px; top: 46px; z-index: 9999; width: min(340px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 12px 14px; border-radius: 14px; font-size: 13px; color: #1d1d1f;
+  background: rgba(255,255,255,.96); border: 1px solid rgba(0,0,0,.08);
+  box-shadow: 0 12px 40px rgba(0,0,0,.16); backdrop-filter: blur(12px);
+}
+#lai-panel[hidden] { display: none; }
+html.dark #lai-panel { color: #eee; background: rgba(32,32,36,.96); border-color: rgba(255,255,255,.08); }
+#lai-panel .lai-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 14px; }
+#lai-panel .lai-x { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; opacity: .6; }
+#lai-panel .lai-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(127,127,127,.18); }
+#lai-panel .lai-muted { opacity: .6; }
+#lai-panel .lai-state { font-size: 12px; opacity: .65; }
+#lai-panel .lai-ready .lai-state { color: #1f8f4e; opacity: 1; }
+#lai-panel .lai-loading .lai-state, #lai-panel .lai-stopping .lai-state { color: #b7791f; opacity: 1; }
+#lai-panel .lai-failed .lai-state { color: #d63344; opacity: 1; }
+#lai-panel .lai-btn {
+  font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 999px;
+  padding: 4px 12px; background: rgba(127,127,127,.12); white-space: nowrap;
+}
+#lai-panel .lai-btn:disabled { opacity: .5; cursor: default; }
+#lai-panel .lai-go { background: var(--lai-accent); color: #fff; }
+#lai-panel .lai-stop:hover { background: rgba(220,53,69,.16); color: #d63344; }
+#lai-panel .lai-ram { padding-top: 8px; border-top: 1px solid rgba(127,127,127,.18); font-size: 12px; opacity: .7; }
+#lai-panel .lai-ram.lai-warn { color: #d63344; opacity: 1; }
+#lai-panel .lai-reload { margin-top: 8px; width: 100%; }
+#lai-dock.lai-nosup #lai-models { display: none; }
+@media (max-width: 700px) { #lai-panel { top: auto; bottom: 140px; right: 12px; } }

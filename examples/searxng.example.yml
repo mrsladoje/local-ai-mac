@@ -1,0 +1,18 @@
+# Local SearXNG for Open WebUI and pi. Listens on localhost only.
+use_default_settings: true
+general:
+  instance_name: "Local search"
+  enable_metrics: false
+search:
+  safe_search: 0
+  formats: [html, json]
+server:
+  bind_address: "127.0.0.1"
+  port: 8888
+  secret_key: "CHANGE_ME"  # openssl rand -hex 32
+  limiter: false
+  public_instance: false
+  image_proxy: false
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0

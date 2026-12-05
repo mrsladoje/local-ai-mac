@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Local AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f6f4;--fg:#1d1d1f;--muted:#6e6e73;--card:#fff;--line:#e3e3e0;--ok:#1f8f4e;--accent:#5b5bd6}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--fg:#f2f2f2;--muted:#9a9aa0;--card:#1e1e21;--line:#2c2c30;--ok:#3ecf7a}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 32px;width:min(360px,calc(100vw - 32px));box-sizing:border-box}
+h1{font-size:19px;margin:0 0 4px}p{margin:0 0 18px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.s{color:var(--muted)}.s.ok{color:var(--ok)}
+.bar{height:3px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:30%;background:var(--accent);animation:m 1.2s ease-in-out infinite}
+@keyframes m{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+</style></head><body><div class="card"><h1>Starting Local AI</h1>
+<p>No models load yet. In the chat, click <b>Models</b> to start the ones you want.</p>
+<div id="rows"></div><div class="bar"><i></i></div></div>
+<script>
+const WEBUI = '__WEBUI_URL__';
+const CORE = __CORE__;
+const LABEL = {webui: 'Chat interface', search: 'Web search', pibridge: 'pi agent bridge'};
+document.getElementById('rows').innerHTML = CORE.map(k =>
+  `<div class="row"><span>${LABEL[k] || k}</span><span class="s" id="s-${k}">loading…</span></div>`).join('');
+async function poll() {
+  try {
+    const s = await (await fetch('/status')).json();
+    for (const k of CORE) {
+      const e = document.getElementById('s-' + k);
+      e.textContent = s[k] ? 'ready' : 'loading…'; e.className = 's' + (s[k] ? ' ok' : '');
+    }
+    if (s.ready) { location.replace(WEBUI); return; }
+  } catch (e) {}
+  setTimeout(poll, 1000);
+}
+poll();
+</script></body></html>
